@@ -1,0 +1,16 @@
+# 原始投影片 PNG（約 300 MB）：網站使用 assets/slides 的 WebP 版本即可
+# 若想一併保存原始檔，可刪除此行（程式在 WebP 缺少時會自動改讀 Images/*.png）
+Images/
+
+# 影片壓縮暫存
+Movies_web/
+
+# 原始高解析影片（約 900 MB），網站使用壓縮後的 Movies/
+Movies_original/
+
+# 本機開發設定
+.claude/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

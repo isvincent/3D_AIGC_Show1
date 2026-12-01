@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>AIGC 視覺設計 3D 教室</title>
+  <meta name="description" content="AIGC 視覺設計課程｜以 Three.js 打造的 3D 高中智慧教室，結合簡報、教學影片、互動人物與課堂測驗。">
+  <meta name="theme-color" content="#1d3b8f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AIGC教室">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js" defer></script>
+</head>
+<body>
+  <!-- 3D 畫布 -->
+  <div id="stage" aria-label="3D 教室場景"></div>
+  <div id="bubbles" aria-live="polite"></div>
+  <div id="labels"></div>
+
+  <!-- 載入畫面 -->
+  <div id="loader">
+    <div class="loader-card">
+      <div class="brand-logos">
+        <img class="loader-emblem" src="assets/brand/school-emblem.png" alt="學校校徽">
+        <img class="loader-logo" src="assets/brand/course-logo.png" alt="AIGC 視覺設計課程 Logo">
+      </div>
+      <h1>AIGC × 視覺設計</h1>
+      <p>3D 智慧教室載入中…</p>
+      <div class="bar"><i id="loadbar"></i></div>
+      <button id="enterBtn" class="btn primary" hidden>進入教室 ▶</button>
+      <small>建議使用 Chrome / Edge / Safari 最新版，開啟聲音體驗更佳</small>
+    </div>
+  </div>
+
+  <!-- 上方列 -->
+  <header id="topbar">
+    <button class="icon-btn" id="menuBtn" title="課程單元" aria-label="課程單元">☰</button>
+    <img class="top-emblem" src="assets/brand/school-emblem.png" alt="學校校徽">
+    <img class="top-logo" src="assets/brand/course-logo-256.png" alt="課程 Logo">
+    <div class="brand">
+      <b>AIGC × 視覺設計</b>
+      <span id="unitTitle">單元 1-1</span>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="soundBtn" title="音效開關" aria-label="音效開關">🔊</button>
+      <button class="icon-btn" id="ttsBtn" title="語音朗讀開關" aria-label="語音朗讀開關">🗣️</button>
+      <button class="icon-btn" id="infoBtn" title="單元重點面板" aria-label="單元重點面板">📘</button>
+      <button class="icon-btn" id="helpBtn" title="操作說明" aria-label="操作說明">❔</button>
+    </div>
+  </header>
+
+  <!-- 左側：單元選單 -->
+  <aside id="unitDrawer" class="drawer left" aria-label="課程單元選單">
+    <div class="drawer-head">
+      <h2>課程單元</h2>
+      <button class="icon-btn close" data-close="unitDrawer" aria-label="關閉">✕</button>
+    </div>
+    <div id="unitList"></div>
+  </aside>
+
+  <!-- 右側：單元重點 -->
+  <aside id="infoPanel" class="drawer right" aria-label="單元重點">
+    <div class="drawer-head">
+      <h2 id="infoUnit">單元</h2>
+      <button class="icon-btn close" data-close="infoPanel" aria-label="關閉">✕</button>
+    </div>
+    <div class="info-body">
+      <div class="week-chip" id="infoWeek"></div>
+      <details open>
+        <summary>🎯 本單元學習目標</summary>
+        <ul id="infoGoals"></ul>
+      </details>
+      <div class="sec-card">
+        <div class="sec-id" id="secId"></div>
+        <h3 id="secTitle"></h3>
+        <p class="sec-q" id="secQ"></p>
+        <ol id="secPts"></ol>
+        <div class="tags" id="secTags"></div>
+      </div>
+      <div class="thumbs" id="thumbs"></div>
+    </div>
+  </aside>
+
+  <!-- 底部控制列 -->
+  <nav id="dock" aria-label="控制列">
+    <div class="dock-group">
+      <button class="dock-btn" id="prevBtn" title="上一張"><i>◀</i><span>上一張</span></button>
+      <div class="slide-count" id="slideCount">1 / 10</div>
+      <button class="dock-btn" id="nextBtn" title="下一張"><i>▶</i><span>下一張</span></button>
+    </div>
+    <div class="dock-group">
+      <button class="dock-btn" id="zoomSlideBtn" title="放大簡報"><i>🔍</i><span>簡報</span></button>
+      <button class="dock-btn" id="videoBtn" title="播放單元影片"><i>🎬</i><span>影片</span></button>
+      <button class="dock-btn" id="teachBtn" title="老師講解"><i>👩‍🏫</i><span>講解</span></button>
+      <button class="dock-btn" id="autoBtn" title="自動上課"><i>⏯️</i><span>自動</span></button>
+      <button class="dock-btn" id="quizBtn" title="課堂測驗"><i>📝</i><span>測驗</span></button>
+      <button class="dock-btn" id="bellBtn" title="上下課鐘"><i>🔔</i><span>鐘聲</span></button>
+    </div>
+    <div class="dock-group views">
+      <button class="dock-btn accent" id="homeBtn" title="回到全景"><i>🏠</i><span>全景</span></button>
+      <button class="dock-btn" data-view="screen" title="大觸屏特寫"><i>🖥️</i><span>觸屏</span></button>
+      <button class="dock-btn" data-view="podium" title="講桌視角"><i>🎙️</i><span>講桌</span></button>
+      <button class="dock-btn" data-view="student" title="學生視角"><i>🧑‍🎓</i><span>座位</span></button>
+      <button class="dock-btn" id="tourBtn" title="自動導覽"><i>🎥</i><span>導覽</span></button>
+    </div>
+  </nav>
+
+  <div id="toast" role="status"></div>
+  <div id="tooltip"></div>
+
+  <!-- 通用彈窗 -->
+  <div id="modal" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h2 id="modalTitle"></h2>
+        <button class="icon-btn" id="modalClose" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- 影片播放器 -->
+  <div id="videoModal" class="modal" hidden>
+    <div class="modal-card video-card" role="dialog" aria-modal="true" aria-labelledby="videoTitle">
+      <div class="modal-head">
+        <h2 id="videoTitle">單元影片</h2>
+        <div class="vm-actions">
+          <button class="btn small" id="videoToScreen" title="縮小並投放到大觸屏">📺 投放到觸屏</button>
+          <button class="icon-btn" id="videoClose" aria-label="關閉">✕</button>
+        </div>
+      </div>
+      <div class="video-wrap"><video id="lessonVideo" controls playsinline preload="metadata" crossorigin="anonymous"></video></div>
+      <p class="video-note">影片來源：Movies 資料夾（若無法播放，請確認影片檔已一併上傳）</p>
+    </div>
+  </div>
+
+  <noscript>此網站需要啟用 JavaScript 才能顯示 3D 教室。</noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
